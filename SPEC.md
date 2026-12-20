@@ -373,6 +373,29 @@ Run the same PR set through the council with the harness off, in `warn`, and in 
 5. **Phase 3:** propose upstream to review-dispatch: optional `claims[]` on `RunFindingSchema`, verdict computed from evidence, risk signals from `tool` evidence feeding `risk_augmentation`. Retire the parts of the harness that move upstream.
 6. Extract the shared core with the two siblings (`shared-state`, `tool-output`, `args`, status injection, Dewey writer) once all three have run for a few weeks.
 
+## 3.13 Phase 1 as built
+
+Phase 1 follows the Part 4 recommendations (marked in bold there) and differs from the text above in these places. Each was settled by reading `review-dispatch` (`.opencode/plugins/review-dispatch/index.ts`, `.opencode/lib/agent-executor.ts`) rather than guessed.
+
+**§3.7 answers.**
+
+1. Divisor runs are created by `client.session.create({ body: { parentID, title: "<agent> @ <model>…" } })` in `agent-executor.ts`, so `session.created` carries the parent and inheritance works as specified. The run's agent and model come from the title.
+2. `submit_review_findings` runs in the child session in the same process, so `tool.execute.before` sees each run's findings.
+3. No tool output carries per-run verdicts. The consolidation gate is a note in Phase 1: the evidence verdict and the findings that couldn't back a stricter one are appended to `consolidate_dispatch` / `finalize_review_dispatch` output. It never throws, in either mode.
+
+**Differences.**
+
+- **Auto-open reads `dispatch_review_runs` only**, from `session_metadata.input_context` (kinds `pr` and `local`, both SHAs present) and `mode` `code` or `specs`. Triage and feedback dispatches, and issue contexts, don't open a review. `plan_review_dispatch` and `capture_review_diff` don't carry SHAs in a stable place, so they're left out.
+- **The diff** is `dispatch_review_runs`' `diff_path` (the immutable diff the Divisors see), copied into the review's state directory; `git diff base head` when it's absent.
+- **Issue text** for `issue` evidence is the dispatch's `issue_content` (or `review_open`'s `issue_text`), not fetched with `gh`.
+- **Uncommitted local reviews** (`input_context.uncommitted: true`) can't be pinned to `head_sha`: evidence is checked against the work tree, and the review, the header and the report say so.
+- **Render is a note, not a rewrite.** `render_review_findings` returns JSON that becomes the posted review body, so Phase 1 appends a note after it (each finding's evidence and what it counts as, and which ones should be questions) and leaves the JSON untouched. Reordering and moving speculative findings into a questions section happen in Phase 2, in `block` mode, once the note's matching has been checked on real reviews.
+- **`block` mode gates `submit_review_findings` only**: the whole submission is rejected, naming each finding's problem, so the run can fix and resubmit. Consolidation stays a note (see 3 above).
+- **Challenges** are open to any session bound to the review, not just the consolidating one.
+- **Closing** happens on `session.idle` of the session that opened the review, once it has consolidated, or with `review_close`. Calibration is one JSONL line per run (agent and model) at `<stateDir>/calibration.jsonl`.
+- **Not in Phase 1:** the filing gate and batching (FR-G5, FR-G6), probes, `tool` and `run` evidence, the Dewey export, the supervisor directive. The end-to-end test in §3.10 therefore stops at the verdict and the report, not the batched follow-up issue.
+- **Tests** are grouped as `verify.test.ts` (quotes, diff parsing, every evidence kind), `ledger.test.ts` (confidence, tags, caps, verdict) and `harness.test.ts` (the end-to-end fixture through the plugin hooks, refutation, `block` mode, pinning to head, uncommitted reviews, path escapes, inertness, side sessions, double load, config).
+
 ---
 
 # Part 4 — Decisions (open)
