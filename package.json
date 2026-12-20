@@ -1,0 +1,45 @@
+{
+  "name": "opencode-review-harness",
+  "version": "0.0.0-development",
+  "description": "opencode plugin: review findings checked against the reviewed commit, with a claim ledger, evidence gate and severity caps",
+  "type": "module",
+  "main": "./src/index.ts",
+  "license": "Apache-2.0",
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/index.ts"
+  },
+  "files": [
+    "src/",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jflowers/opencode-review-harness.git"
+  },
+  "homepage": "https://github.com/jflowers/opencode-review-harness#readme",
+  "bugs": {
+    "url": "https://github.com/jflowers/opencode-review-harness/issues"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin"
+  ],
+  "engines": {
+    "opencode": ">=1.19.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "bun test --timeout 120000"
+  },
+  "dependencies": {
+    "@opencode-ai/plugin": "1.19.6"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.3",
+    "typescript": "^7.0.2"
+  }
+}
